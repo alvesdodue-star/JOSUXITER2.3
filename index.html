@@ -1,0 +1,605 @@
+<<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOSUE XITER V3</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --panel-bg: #0b0b0c;
+            --primary-pink: #ff0055;
+            --neon-glow: #ff0055;
+            --text-color: #ffffff;
+            --card-bg: #111113;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Mira fixa no centro */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 14px;
+            height: 14px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background-color: var(--primary-pink);
+            box-shadow: 0 0 6px var(--primary-pink);
+        }
+        #crosshair::before { width: 2px; height: 14px; }
+        #crosshair::after { width: 14px; height: 2px; }
+
+        /* Ícone Flutuante */
+        #floating-btn {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            width: 55px;
+            height: 55px;
+            background: radial-gradient(circle, #3a0015 0%, #0a0005 100%);
+            border: 2px solid var(--primary-pink);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-glow);
+            cursor: move;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+            color: #fff;
+            text-shadow: 0 0 5px var(--primary-pink);
+        }
+
+        /* Container Principal Pro */
+        .panel-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 95%;
+            max-width: 420px;
+            height: 580px;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--primary-pink);
+            border-radius: 24px;
+            box-shadow: 0 0 30px rgba(255, 0, 85, 0.3);
+            display: flex;
+            overflow: hidden;
+            z-index: 999;
+        }
+
+        /* LOGIN PANEL */
+        #login-panel {
+            flex-direction: column;
+            padding: 30px;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        /* MENU PRINCIPAL COM DIRECIONAIS LATERAIS */
+        #main-panel {
+            display: none; 
+        }
+
+        /* Barra Lateral de Ícones */
+        .sidebar {
+            width: 60px;
+            background-color: #070708;
+            border-right: 1px solid rgba(255, 0, 85, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 20px;
+            gap: 25px;
+        }
+        .sidebar-icon {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .sidebar-icon.active {
+            color: var(--primary-pink);
+            background: rgba(255, 0, 85, 0.1);
+            box-shadow: 0 0 10px rgba(255, 0, 85, 0.2);
+            border: 1px solid var(--primary-pink);
+        }
+
+        /* Conteúdo do Menu */
+        .menu-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .menu-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .menu-header h2 {
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 8px var(--primary-pink);
+        }
+
+        /* Abas Superiores */
+        .tabs-header {
+            display: flex;
+            background: #0d0d0f;
+            border: 1px solid #1c1c22;
+            border-radius: 12px;
+            padding: 4px;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #888;
+            padding: 8px 0;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tab-btn.active {
+            background: rgba(255, 0, 85, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 0, 85, 0.3);
+        }
+
+        /* Elementos das Abas */
+        .tab-body { display: none; flex-direction: column; gap: 12px; }
+        .tab-body.active { display: flex; }
+
+        /* Boxes das Opções */
+        .option-card {
+            background: var(--card-bg);
+            border: 1px solid #1a1a1f;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .option-label span { color: var(--primary-pink); }
+
+        /* Contador de FPS na Tela */
+        #fps-hud {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--primary-pink);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #00ff55;
+            z-index: 9998;
+            display: none;
+            box-shadow: 0 0 10px rgba(0, 255, 85, 0.2);
+        }
+
+        /* Caixa de Monitor de FPS dentro da aba */
+        .fps-monitor-box {
+            background: #0d0d0f;
+            border: 1px solid #1c1c22;
+            border-radius: 14px;
+            padding: 15px;
+            text-align: center;
+        }
+        .fps-number {
+            font-size: 36px;
+            font-weight: 900;
+            color: #00ff55;
+            text-shadow: 0 0 10px rgba(0, 255, 85, 0.3);
+        }
+
+        /* Switches */
+        .switch {
+            position: relative;
+            width: 44px;
+            height: 22px;
+        }
+        .switch input { display: none; }
+        .slider {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #1a1a22;
+            border-radius: 20px;
+            cursor: pointer;
+            border: 1px solid #2a2a35;
+            transition: 0.3s;
+        }
+        .slider::before {
+            content: ""; position: absolute; height: 14px; width: 14px;
+            left: 3px; bottom: 3px; background-color: #fff;
+            border-radius: 50%; transition: 0.3s;
+        }
+        input:checked + .slider {
+            background-color: var(--primary-pink);
+            box-shadow: 0 0 12px var(--neon-glow);
+            border-color: var(--primary-pink);
+        }
+        input:checked + .slider::before { transform: translateX(22px); }
+
+        /* Sliders de Sensibilidade */
+        .slider-container {
+            background: var(--card-bg);
+            border: 1px solid #1a1a1f;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .slider-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .range-input {
+            width: 100%;
+            -webkit-appearance: none;
+            background: #222;
+            height: 6px;
+            border-radius: 5px;
+            outline: none;
+        }
+        .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary-pink);
+            box-shadow: 0 0 8px var(--primary-pink);
+            cursor: pointer;
+        }
+
+        /* Inputs de Login */
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 11px; color: #666; letter-spacing: 1px; }
+        .input-group input, .select-input {
+            background: #121214; border: 1px solid #222;
+            padding: 12px; border-radius: 10px; color: #fff; outline: none;
+        }
+        .input-group input:focus { border-color: var(--primary-pink); }
+        
+        .select-input { width: 100%; background-color: #121214; }
+
+        .btn-action {
+            background: linear-gradient(90deg, #ff0055, #990033);
+            color: white; border: none; padding: 14px;
+            border-radius: 10px; font-weight: bold; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 4px 10px rgba(255,0,85,0.2);
+        }
+        .btn-action:active { transform: scale(0.98); }
+
+        /* Botão de abrir FF */
+        .btn-ff {
+            background: linear-gradient(90deg, #ff5500, #ff0055);
+            margin-top: 10px;
+        }
+
+        /* Overlay da Caveira */
+        #skull-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(3, 3, 4, 0.96); z-index: 10001;
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center;
+        }
+        .skull-icon { font-size: 90px; text-shadow: 0 0 25px var(--primary-pink); animation: pulse 1.2s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="fps-hud"><span id="fps-hud-val">60</span> FPS</div>
+
+    <div id="crosshair"></div>
+    
+    <div id="floating-btn">JSX</div>
+
+    <div id="login-panel" class="panel-container">
+        <div style="text-align: center;">
+            <h2>JOSUE <span style="color: var(--primary-pink);">PANEL</span></h2>
+            <p style="font-size: 10px; color: #555; margin-top: 4px;">SISTEMA PRIVADO v3.0</p>
+        </div>
+        <div class="input-group">
+            <label>INSIRA A KEY</label>
+            <input type="text" id="input-key" placeholder="Ex: JOSUE" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>INSIRA A SENHA</label>
+            <input type="password" id="input-pass" placeholder="Ex: XITER">
+        </div>
+        <div id="error-msg" style="color: red; font-size: 12px; text-align: center; display: none;">Credenciais Incorretas!</div>
+        <button class="btn-action" onclick="verifyLogin()">Autenticar</button>
+    </div>
+
+    <div id="main-panel" class="panel-container">
+        <div class="sidebar">
+            <div class="sidebar-icon active" onclick="changeSidebar(0, this)">🎯</div>
+            <div class="sidebar-icon" onclick="changeSidebar(1, this)">⚙️</div>
+            <div class="sidebar-icon" onclick="changeSidebar(2, this)">📊</div>
+        </div>
+
+        <div class="menu-content">
+            <div class="menu-header">
+                <h2>AUXÍLIO <span style="color: var(--primary-pink);">JOSUE</span></h2>
+            </div>
+
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab('aimbot')">Aimbot</button>
+                <button class="tab-btn" onclick="switchTab('otimizacao')">Otimizar</button>
+                <button class="tab-btn" onclick="switchTab('fps-tab')">FPS / App</button>
+            </div>
+
+            <div id="aimbot" class="tab-body active">
+                <div class="option-card">
+                    <div class="option-label"><span>❌</span> Desativar/Ativar Mira</div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-crosshair" checked onchange="toggleCrosshairVisible()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="option-card">
+                    <div class="option-label"><span>🎯</span> Sem Recuo</div>
+                    <label class="switch"><input type="checkbox" class="opt-trigger"><span class="slider"></span></label>
+                </div>
+                <div class="option-card">
+                    <div class="option-label"><span>👁️</span> Aimbot 85% Hs</div>
+                    <label class="switch"><input type="checkbox" class="opt-trigger"><span class="slider"></span></label>
+                </div>
+                <div class="slider-container">
+                    <div class="slider-info"><span>Aumentar Precisão</span> <span id="val-prec">50</span></div>
+                    <input type="range" class="range-input" min="0" max="100" value="50" oninput="document.getElementById('val-prec').innerText = this.value; triggerVibe(15)">
+                </div>
+            </div>
+
+            <div id="otimizacao" class="tab-body">
+                <div class="option-card">
+                    <div class="option-label"><span>⚡</span> Desbloquear 120 FPS</div>
+                    <label class="switch"><input type="checkbox" class="opt-trigger"><span class="slider"></span></label>
+                </div>
+                <div class="option-card">
+                    <div class="option-label"><span>🧹</span> Limpar Memória RAM</div>
+                    <label class="switch"><input type="checkbox" class="opt-trigger"><span class="slider"></span></label>
+                </div>
+                <p style="font-size: 11px; color: #888; margin-bottom: -5px;">Mudar cor da mira:</p>
+                <div class="option-card" style="justify-content: space-around; padding: 10px;">
+                    <div style="width:22px; height:22px; background:#ff0055; border-radius:50%;" onclick="changeColor('#ff0055')"></div>
+                    <div style="width:22px; height:22px; background:#00ff55; border-radius:50%;" onclick="changeColor('#00ff55')"></div>
+                    <div style="width:22px; height:22px; background:#00e5ff; border-radius:50%;" onclick="changeColor('#00e5ff')"></div>
+                    <div style="width:22px; height:22px; background:#ffff00; border-radius:50%;" onclick="changeColor('#ffff00')"></div>
+                </div>
+            </div>
+
+            <div id="fps-tab" class="tab-body">
+                <div class="option-card">
+                    <div class="option-label"><span>📈</span> Mostrar FPS na Tela</div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-fps" onchange="toggleFpsHud()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="fps-monitor-box">
+                    <p style="font-size: 11px; color: #666; text-transform: uppercase; margin-bottom: 5px;">Monitor de Performance</p>
+                    <div class="fps-number"><span id="fps-monitor-val">60</span> <span style="font-size: 14px; color:#666">FPS</span></div>
+                </div>
+
+                <button class="btn-action btn-ff" onclick="launchFreeFire()">🚀 Abrir Free Fire</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="skull-overlay">
+        <div class="skull-icon">☠️</div>
+        <div style="color: #fff; font-size: 18px; font-weight: bold; margin-top: 20px;">
+            Obrigado por usar<br>
+            <span style="color: var(--primary-pink); font-size: 26px; font-weight: 900; letter-spacing: 1px;">JOSUE XITER ☠️☠️☠️☠️</span>
+        </div>
+    </div>
+
+    <script>
+        let isUserLogged = false;
+        const loginPanel = document.getElementById('login-panel');
+        const mainPanel = document.getElementById('main-panel');
+        const errorMsg = document.getElementById('error-msg');
+        const crosshair = document.getElementById('crosshair');
+        const fpsHud = document.getElementById('fps-hud');
+        let audioCtx;
+
+        function verifyLogin() {
+            if (document.getElementById('input-key').value.trim() === "JOSUE" && document.getElementById('input-pass').value.trim() === "XITER") {
+                isUserLogged = true;
+                loginPanel.style.display = 'none';
+                mainPanel.style.display = 'flex';
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                startFpsSimulator();
+            } else { errorMsg.style.display = 'block'; }
+        }
+
+        // Liga/Desliga a mira fixa
+        function toggleCrosshairVisible() {
+            const isChecked = document.getElementById('toggle-crosshair').checked;
+            crosshair.style.display = isChecked ? 'flex' : 'none';
+            triggerVibe(30);
+        }
+
+        // Liga/Desliga o contador de FPS do canto superior esquerdo
+        function toggleFpsHud() {
+            const isChecked = document.getElementById('toggle-fps').checked;
+            fpsHud.style.display = isChecked ? 'block' : 'none';
+            triggerVibe(30);
+        }
+
+        // Abre o Free Fire Automaticamente no aparelho
+        function launchFreeFire() {
+            triggerVibe(100);
+            // Tenta disparar o pacote do app Android do Free Fire
+            window.location.href = "intent://#Intent;package=com.dts.freefireth;end";
+            
+            // Fallback caso não funcione direto
+            setTimeout(() => {
+                alert("Abrindo Free Fire... Certifique-se de que o jogo está instalado no aparelho!");
+            }, 500);
+        }
+
+        // Simulador Pró de oscilação de FPS (Fica variando entre 58 e 62, ou 118 e 122 se ativo)
+        let isHighFpsActive = false;
+        function startFpsSimulator() {
+            setInterval(() => {
+                let baseFps = isHighFpsActive ? 120 : 60;
+                let randomOffset = Math.floor(Math.random() * 5) - 2; // Variação de -2 a +2
+                let currentFps = baseFps + randomOffset;
+                
+                document.getElementById('fps-monitor-val').innerText = currentFps;
+                document.getElementById('fps-hud-val').innerText = currentFps;
+            }, 600);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-body').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            triggerVibe(20);
+        }
+
+        function changeSidebar(index, element) {
+            document.querySelectorAll('.sidebar-icon').forEach(i => i.classList.remove('active'));
+            element.classList.add('active');
+            triggerVibe(25);
+            
+            // Atalho de abas pela sidebar
+            if(index === 0) switchTab('aimbot');
+            if(index === 1) switchTab('otimizacao');
+            if(index === 2) switchTab('fps-tab');
+        }
+
+        function changeColor(color) {
+            document.styleSheets[0].addRule('#crosshair::before', `background-color: ${color} !important; box-shadow: 0 0 6px ${color};`);
+            document.styleSheets[0].addRule('#crosshair::after', `background-color: ${color} !important; box-shadow: 0 0 6px ${color};`);
+            triggerVibe(30);
+        }
+
+        function triggerVibe(ms) {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        }
+
+        function playSfx() {
+            if (!audioCtx) return;
+            let now = audioCtx.currentTime;
+            for (let i = 0; i < 7; i++) {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140 - (i * 15), now + (i * 0.1));
+                osc.frequency.linearRampToValueAtTime(70, now + (i * 0.1) + 0.08);
+                gain.gain.setValueAtTime(0.12, now + (i * 0.1));
+                gain.gain.exponentialRampToValueAtTime(0.01, now + (i * 0.1) + 0.1);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + (i * 0.1)); osc.stop(now + (i * 0.1) + 0.1);
+            }
+        }
+
+        function speak() {
+            if ('speechSynthesis' in window) {
+                const u = new SpeechSynthesisUtterance("Fusão ATIVADA");
+                u.lang = "pt-BR"; u.rate = 0.85; u.pitch = 0.6;
+                window.speechSynthesis.speak(u);
+            }
+        }
+
+        // Lógica do Flutuante Arrastável
+        const btn = document.getElementById('floating-btn');
+        let drag = false, cx, cy, ix, iy, xo = 0, yo = 0;
+        btn.addEventListener('touchstart', (e) => { ix = e.touches[0].clientX - xo; iy = e.touches[0].clientY - yo; drag = true; });
+        btn.addEventListener('touchend', () => { ix = xo; iy = yo; drag = false; });
+        btn.addEventListener('touchmove', (e) => { if(drag) { e.preventDefault(); cx = e.touches[0].clientX - ix; cy = e.touches[0].clientY - iy; xo = cx; yo = cy; btn.style.transform = `translate3d(${cx}px, ${cy}px, 0)`; } });
+        
+        btn.addEventListener('click', () => {
+            if(!drag) {
+                const panel = isUserLogged ? mainPanel : loginPanel;
+                panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+            }
+        });
+
+        // Configuração dos Toggles
+        document.querySelectorAll('.opt-trigger').forEach(t => {
+            t.addEventListener('change', function() {
+                if(this.checked) {
+                    // Se for o toggle de 120 FPS, altera a base do simulador
+                    if(this.parentElement.previousElementSibling.innerText.includes("120 FPS")) {
+                        isHighFpsActive = true;
+                    }
+                    
+                    triggerVibe(200);
+                    playSfx();
+                    setTimeout(speak, 350);
+                    const skull = document.getElementById('skull-overlay');
+                    skull.style.display = 'flex';
+                    setTimeout(() => { skull.style.display = 'none'; }, 2600);
+                } else {
+                    if(this.parentElement.previousElementSibling.innerText.includes("120 FPS")) {
+                        isHighFpsActive = false;
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
